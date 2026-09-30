@@ -1,0 +1,36 @@
+spring:
+  application:
+      name: SpringAI
+  ai:
+    deepseek:
+      api-key: sk-9884813b65fd47838eab6644e4f26a4a
+      base-url: https://api.deepseek.com
+      chat:
+        model: deepseek-flash
+        #        temperature:
+    chat:
+      memory:
+        repository:
+          jdbc:
+            # 让 Spring AI 自动创建 SPRING_AI_CHAT_MEMORY 表
+            initialize-schema: always
+  datasource:
+    driver-class-name: org.hsqldb.jdbc.JDBCDriver
+    # 文件模式，数据持久化到本地文件
+    url: jdbc:hsqldb:file:./data/chat_memory;DB_CLOSE_DELAY=-1
+    username: sa
+    password: Ab#123
+
+mybatis-plus:
+  mapper-locations: classpath*:mapper/*.xml
+
+
+logging:
+  level:
+    org.springframework.ai.chat.client.advisor: DEBUG
+    com.ai.springai: debug
+
+server:
+  port: 8080
+
+

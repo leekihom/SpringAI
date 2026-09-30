@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ai.springai.mapper.NoteMapper">
+
+    <resultMap type="com.ai.springai.entity.Note" id="Note">
+        <result property="date" column="DATE" jdbcType="VARCHAR"/>
+        <result property="content" column="CONTENT" jdbcType="VARCHAR"/>
+    </resultMap>
+
+    <!--新增所有列-->
+    <insert id="save" keyProperty="" useGeneratedKeys="true">
+        insert into NOTE(DATE, CONTENT)
+        values (#{date}, #{content})
+    </insert>
+    <select id="findAllNotesByTimestamp" resultType="com.ai.springai.entity.Note">
+        select * from NOTE where DATE = #{date}
+    </select>
+
+
+
+</mapper>
+

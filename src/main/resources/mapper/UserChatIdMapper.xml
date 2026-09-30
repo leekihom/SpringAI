@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ai.springai.mapper.UserChatIdMapper">
+
+    <resultMap type="com.ai.springai.entity.UserChatId" id="UserChatIdMap">
+        <result property="type" column="TYPE" jdbcType="VARCHAR"/>
+        <result property="chatId" column="CHAT_ID" jdbcType="VARCHAR"/>
+    </resultMap>
+
+    <!--新增所有列-->
+    <insert id="save" keyProperty="" useGeneratedKeys="true">
+        MERGE INTO USER_CHAT_ID t
+            USING (VALUES (#{type}, #{chatId})) AS s(TYPE, CHAT_ID)
+            ON t.TYPE = s.TYPE
+            WHEN MATCHED THEN
+                UPDATE SET t.CHAT_ID = s.CHAT_ID
+            WHEN NOT MATCHED THEN
+                INSERT (TYPE, CHAT_ID) VALUES (s.TYPE, s.CHAT_ID)
+    </insert>
+
+
+
+</mapper>
+

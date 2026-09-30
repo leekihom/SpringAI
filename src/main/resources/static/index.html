@@ -1,0 +1,1351 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AI对话</title>
+<style>
+  /* ========== 主题变量：浅色 ========== */
+  :root {
+    --bg:            #f4f5f7;
+    --panel:         #ffffff;
+    --panel-soft:    #f7f8fa;
+    --border:        #ecedf1;
+    --border-strong: #e0e2e8;
+    --text:          #1f2329;
+    --text-2:        #8b919c;
+    --text-3:        #b4b9c2;
+    --primary:       #2563eb;
+    --primary-hover: #1d4ed8;
+    --primary-soft:  #eaf1fe;
+    --bubble-user:   #2563eb;
+    --bubble-user-fg:#ffffff;
+    --danger:        #e5453a;
+    --shadow:        0 1px 2px rgba(16,24,40,.04), 0 4px 16px rgba(16,24,40,.04);
+    --code-bg:       #f3f4f7;
+    --scroll-thumb:  #d7dae1;
+  }
+  /* ========== 主题变量：深色 ========== */
+  html[data-theme="dark"] {
+    --bg:            #0f1115;
+    --panel:         #171a21;
+    --panel-soft:    #1d2129;
+    --border:        #262b35;
+    --border-strong: #333946;
+    --text:          #e7e9ee;
+    --text-2:        #8b93a3;
+    --text-3:        #646d7d;
+    --primary:       #3b82f6;
+    --primary-hover: #60a5fa;
+    --primary-soft:  #1b2740;
+    --bubble-user:   #3b82f6;
+    --bubble-user-fg:#ffffff;
+    --danger:        #f0716a;
+    --shadow:        0 1px 2px rgba(0,0,0,.3), 0 4px 18px rgba(0,0,0,.25);
+    --code-bg:       #11141a;
+    --scroll-thumb:  #333946;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-size: 14px;
+    -webkit-font-smoothing: antialiased;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transition: background .18s ease, color .18s ease;
+  }
+
+  /* ========== 顶栏 ========== */
+  .topbar {
+    height: 54px;
+    flex: 0 0 54px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 22px;
+  }
+  .brand {
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: .2px;
+    color: var(--primary);
+    user-select: none;
+  }
+  .icon-btn {
+    width: 34px; height: 34px;
+    display: inline-flex; align-items: center; justify-content: center;
+    border: none; border-radius: 9px;
+    background: transparent; color: var(--text-2);
+    cursor: pointer;
+    transition: background .16s ease, color .16s ease;
+  }
+  .icon-btn:hover { background: var(--panel-soft); color: var(--text); }
+  html[data-theme="dark"] .icon-btn:hover { background: #232833; }
+  .icon-btn svg { width: 18px; height: 18px; }
+
+  /* ========== 主区域 ========== */
+  .layout {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    gap: 12px;
+    padding: 0 14px 14px;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  /* ========== 左侧：会话列表 ========== */
+  .sidebar { flex: 0 0 258px; width: 258px; }
+  .sidebar-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 14px 12px 18px;
+    gap: 8px;
+  }
+  .sidebar-title { font-size: 15px; font-weight: 600; letter-spacing: .3px; }
+  .btn-new {
+    display: inline-flex; align-items: center; gap: 5px;
+    height: 30px; padding: 0 12px;
+    border: none; border-radius: 8px;
+    background: var(--primary); color: #fff;
+    font-size: 13px; font-weight: 500; font-family: inherit;
+    cursor: pointer;
+    transition: background .16s ease, transform .1s ease;
+    white-space: nowrap;
+  }
+  .btn-new:hover { background: var(--primary-hover); }
+  .btn-new:active { transform: scale(.97); }
+  .btn-new svg { width: 13px; height: 13px; }
+
+  .chat-list {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 2px 10px 12px;
+  }
+  .chat-item {
+    position: relative;
+    display: flex; align-items: center; gap: 9px;
+    height: 42px;
+    padding: 0 10px;
+    margin-bottom: 4px;
+    border-radius: 9px;
+    color: var(--text-2);
+    cursor: pointer;
+    transition: background .14s ease, color .14s ease;
+  }
+  .chat-item:hover { background: var(--panel-soft); }
+  html[data-theme="dark"] .chat-item:hover { background: #1e222b; }
+  .chat-item.active { background: var(--primary-soft); color: var(--primary); font-weight: 500; }
+  .chat-item .ci-icon { width: 17px; height: 17px; flex: 0 0 17px; }
+  .chat-item .ci-body { flex: 1 1 auto; min-width: 0; }
+  .chat-item .ci-title {
+    font-size: 13.5px;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .chat-item .ci-time { font-size: 11px; color: var(--text-3); margin-top: 1px; }
+  .chat-item .ci-del {
+    flex: 0 0 auto;
+    width: 22px; height: 22px;
+    display: none; align-items: center; justify-content: center;
+    border: none; border-radius: 6px;
+    background: transparent; color: var(--text-3); cursor: pointer;
+  }
+  .chat-item:hover .ci-del { display: inline-flex; }
+  .chat-item .ci-del:hover { background: rgba(229,69,58,.12); color: var(--danger); }
+  .chat-item .ci-del svg { width: 14px; height: 14px; }
+
+  .side-empty {
+    padding: 26px 16px;
+    text-align: center;
+    font-size: 12.5px;
+    color: var(--text-3);
+    line-height: 1.7;
+  }
+
+  /* ========== 右侧：聊天面板 ========== */
+  .chat-panel { flex: 1 1 auto; min-width: 0; }
+  .chat-head {
+    flex: 0 0 auto;
+    display: flex; align-items: center; gap: 10px;
+    padding: 13px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+  .chat-head .ch-title {
+    font-size: 14px; font-weight: 600;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .id-chip {
+    margin-left: auto;
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 24px; padding: 0 9px;
+    border-radius: 7px;
+    background: var(--panel-soft);
+    border: 1px solid var(--border);
+    color: var(--text-2);
+    font-family: ui-monospace, Consolas, "Cascadia Mono", monospace;
+    font-size: 11.5px;
+    cursor: pointer;
+    transition: color .15s ease, border-color .15s ease;
+  }
+  html[data-theme="dark"] .id-chip { background: #1e222b; }
+  .id-chip:hover { color: var(--primary); border-color: var(--primary); }
+  .id-chip svg { width: 12px; height: 12px; }
+
+  .messages {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 22px 24px 10px;
+    scroll-behavior: smooth;
+  }
+
+  .welcome {
+    height: 100%;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 14px;
+    color: var(--text-3);
+    text-align: center;
+    padding-bottom: 40px;
+  }
+  .welcome .w-badge {
+    width: 54px; height: 54px; border-radius: 16px;
+    background: var(--primary-soft); color: var(--primary);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .welcome .w-badge svg { width: 26px; height: 26px; }
+  .welcome h2 { margin: 0; font-size: 17px; color: var(--text); font-weight: 600; }
+  .welcome p { margin: 0; font-size: 13px; line-height: 1.8; max-width: 420px; }
+  .welcome code {
+    font-family: ui-monospace, Consolas, monospace;
+    background: var(--code-bg); padding: 1px 5px; border-radius: 4px;
+    color: var(--primary); font-size: 12px;
+  }
+
+  .msg { display: flex; gap: 10px; margin-bottom: 20px; align-items: flex-start; }
+  .msg.user { flex-direction: row-reverse; }
+
+  .avatar {
+    flex: 0 0 32px;
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--panel-soft);
+    border: 1px solid var(--border);
+    color: var(--text-2);
+    margin-top: 2px;
+  }
+  html[data-theme="dark"] .avatar { background: #1e222b; }
+  .avatar svg { width: 17px; height: 17px; }
+  .msg.ai .avatar { background: var(--primary-soft); border-color: transparent; color: var(--primary); }
+
+  .msg-main { max-width: min(78%, 720px); display: flex; flex-direction: column; }
+  .msg.user .msg-main { align-items: flex-end; }
+
+  .bubble {
+    padding: 10px 14px;
+    border-radius: 12px;
+    line-height: 1.75;
+    font-size: 14px;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+  }
+  .msg.user .bubble {
+    background: var(--bubble-user);
+    color: var(--bubble-user-fg);
+    border-top-right-radius: 4px;
+  }
+  .msg.ai .bubble {
+    background: transparent;
+    color: var(--text);
+    padding-left: 0; padding-right: 0; padding-top: 4px;
+  }
+
+  .msg-meta {
+    display: flex; align-items: center; gap: 8px;
+    margin-top: 5px;
+    font-size: 11.5px;
+    color: var(--text-3);
+    font-variant-numeric: tabular-nums;
+  }
+  .msg.user .msg-meta { justify-content: flex-end; }
+  .msg-meta .mini-act {
+    display: none;
+    border: none; background: transparent; color: var(--text-3);
+    cursor: pointer; padding: 1px 4px; border-radius: 5px;
+    font-size: 11.5px; font-family: inherit;
+  }
+  .msg:hover .msg-meta .mini-act { display: inline-block; }
+  .msg-meta .mini-act:hover { color: var(--primary); background: var(--panel-soft); }
+
+  /* Markdown-lite 排版 */
+  .bubble p { margin: 0 0 8px; }
+  .bubble > *:last-child { margin-bottom: 0; }
+  .bubble h3, .bubble h4, .bubble h5, .bubble h6 { margin: 14px 0 8px; font-size: 15px; font-weight: 600; }
+  .bubble h3:first-child, .bubble h4:first-child { margin-top: 0; }
+  .bubble ul, .bubble ol { margin: 6px 0 10px; padding-left: 22px; }
+  .bubble li { margin: 3px 0; }
+  .bubble strong { font-weight: 600; }
+  .bubble code.inline-code {
+    font-family: ui-monospace, Consolas, "Cascadia Mono", monospace;
+    font-size: 12.5px;
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    padding: 1px 5px; border-radius: 5px;
+  }
+  .bubble pre {
+    margin: 8px 0 12px;
+    padding: 12px 14px;
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow-x: auto;
+    font-size: 12.5px;
+    line-height: 1.65;
+  }
+  .bubble pre code {
+    font-family: ui-monospace, Consolas, "Cascadia Mono", monospace;
+    background: none; border: none; padding: 0; color: var(--text);
+  }
+  .msg.user .bubble pre { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.22); }
+  .msg.user .bubble pre code { color: #fff; }
+  .msg.user .bubble code.inline-code { background: rgba(255,255,255,.18); border-color: transparent; color: #fff; }
+
+  /* 输入中动画 */
+  .typing { display: inline-flex; gap: 4px; align-items: center; height: 22px; }
+  .typing i {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--text-3);
+    animation: bounce 1.3s infinite ease-in-out;
+  }
+  .typing i:nth-child(2) { animation-delay: .18s; }
+  .typing i:nth-child(3) { animation-delay: .36s; }
+  @keyframes bounce { 0%,60%,100% { transform: translateY(0); opacity:.45 } 30% { transform: translateY(-4px); opacity:1 } }
+
+  .sys-tip {
+    align-self: center;
+    max-width: 90%;
+    margin: 0 auto 16px;
+    padding: 7px 13px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    background: var(--panel-soft);
+    border: 1px solid var(--border);
+    color: var(--text-2);
+    text-align: center;
+  }
+  .sys-tip.warn { background: rgba(245,158,11,.10); border-color: rgba(245,158,11,.35); color: #b06b00; }
+  html[data-theme="dark"] .sys-tip.warn { color: #f0b45a; }
+  .sys-tip.err { background: rgba(229,69,58,.10); border-color: rgba(229,69,58,.32); color: var(--danger); }
+
+  /* ========== 输入区 ========== */
+  .composer { flex: 0 0 auto; padding: 12px 20px 18px; }
+  .attach-preview {
+    display: none;
+    gap: 8px; flex-wrap: wrap;
+    margin-bottom: 8px;
+  }
+  .attach-preview.show { display: flex; }
+  .thumb {
+    position: relative;
+    width: 62px; height: 62px;
+    border-radius: 9px; overflow: hidden;
+    border: 1px solid var(--border-strong);
+    background: var(--panel-soft);
+  }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .thumb button {
+    position: absolute; top: 2px; right: 2px;
+    width: 17px; height: 17px; border-radius: 50%;
+    border: none; cursor: pointer;
+    background: rgba(0,0,0,.6); color: #fff;
+    font-size: 11px; line-height: 1; padding: 0;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .input-wrap {
+    display: flex; align-items: flex-end; gap: 10px;
+    padding: 8px 8px 8px 12px;
+    border: 1px solid var(--border-strong);
+    border-radius: 14px;
+    background: var(--panel);
+    transition: border-color .16s ease, box-shadow .16s ease;
+  }
+  .input-wrap:focus-within {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(37,99,235,.10);
+  }
+  html[data-theme="dark"] .input-wrap:focus-within { box-shadow: 0 0 0 3px rgba(59,130,246,.16); }
+  .attach-btn {
+    flex: 0 0 30px;
+    width: 30px; height: 30px;
+    display: flex; align-items: center; justify-content: center;
+    border: none; border-radius: 8px;
+    background: transparent; color: var(--text-3);
+    cursor: pointer; margin-bottom: 3px;
+    transition: background .15s ease, color .15s ease;
+  }
+  .attach-btn:hover { background: var(--panel-soft); color: var(--primary); }
+  .attach-btn svg { width: 17px; height: 17px; }
+
+  #input {
+    flex: 1 1 auto;
+    min-height: 30px; max-height: 168px;
+    padding: 5px 2px;
+    border: none; outline: none; resize: none;
+    background: transparent; color: var(--text);
+    font-family: inherit; font-size: 14px; line-height: 1.6;
+    margin-bottom: 3px;
+  }
+  #input::placeholder { color: var(--text-3); }
+
+  .send-btn {
+    flex: 0 0 34px;
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    border: none;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--border); color: var(--text-3);
+    cursor: not-allowed;
+    transition: background .16s ease, color .16s ease, transform .1s ease;
+    margin-bottom: 1px;
+  }
+  .send-btn.ready { background: var(--primary); color: #fff; cursor: pointer; }
+  .send-btn.ready:hover { background: var(--primary-hover); }
+  .send-btn.ready:active { transform: scale(.94); }
+  .send-btn.stop { background: var(--danger); color: #fff; cursor: pointer; }
+  .send-btn svg { width: 17px; height: 17px; }
+
+  .composer-hint {
+    margin-top: 7px;
+    font-size: 11.5px;
+    color: var(--text-3);
+    display: flex; justify-content: space-between; gap: 12px;
+  }
+  .composer-hint kbd {
+    font-family: inherit; font-size: 11px;
+    background: var(--panel-soft); border: 1px solid var(--border);
+    border-radius: 4px; padding: 0 4px; color: var(--text-2);
+  }
+
+  /* 滚动条 */
+  .messages::-webkit-scrollbar, .chat-list::-webkit-scrollbar { width: 7px; }
+  .messages::-webkit-scrollbar-thumb, .chat-list::-webkit-scrollbar-thumb {
+    background: var(--scroll-thumb); border-radius: 4px;
+  }
+  .messages::-webkit-scrollbar-track, .chat-list::-webkit-scrollbar-track { background: transparent; }
+
+  /* 轻提示 */
+  #toast {
+    position: fixed; left: 50%; bottom: 34px;
+    transform: translate(-50%, 12px);
+    padding: 8px 16px; border-radius: 9px;
+    background: rgba(30,34,41,.92); color: #fff;
+    font-size: 12.5px;
+    opacity: 0; pointer-events: none;
+    transition: opacity .2s ease, transform .2s ease;
+    z-index: 99;
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (max-width: 820px) {
+    .layout { padding: 0 10px 10px; gap: 8px; }
+    .sidebar { flex: 0 0 200px; width: 200px; }
+    .msg-main { max-width: 88%; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ 顶栏 ============ -->
+<header class="topbar">
+  <div class="brand">AI对话</div>
+  <button class="icon-btn" id="themeBtn" title="切换深色 / 浅色模式" aria-label="切换主题">
+    <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>
+    </svg>
+  </button>
+</header>
+
+<!-- ============ 主区域 ============ -->
+<div class="layout">
+
+  <!-- 左侧会话列表 -->
+  <aside class="card sidebar">
+    <div class="sidebar-head">
+      <span class="sidebar-title">聊天记录</span>
+      <button class="btn-new" id="newChatBtn" title="开启一段新对话">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        新对话
+      </button>
+    </div>
+    <div class="chat-list" id="chatList"></div>
+  </aside>
+
+  <!-- 右侧聊天面板 -->
+  <section class="card chat-panel">
+    <div class="chat-head">
+      <span class="ch-title" id="chatTitle">新对话</span>
+      <span class="id-chip" id="idChip" title="点击复制会话 ID">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>
+        </svg>
+        <span id="idText">--</span>
+      </span>
+    </div>
+
+    <div class="messages" id="messages"></div>
+
+    <div class="composer">
+      <div class="attach-preview" id="attachPreview"></div>
+      <div class="input-wrap">
+        <button class="attach-btn" id="attachBtn" title="上传图片 / 音频 / 视频">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21.4 11.05 12.3 20.2a5.5 5.5 0 1 1-7.8-7.8l9.2-9.2a3.7 3.7 0 0 1 5.2 5.2l-9.1 9.2a1.85 1.85 0 0 1-2.6-2.6l8.5-8.5"/>
+          </svg>
+        </button>
+        <input type="file" id="fileInput" accept="image/*,audio/*,video/*" multiple hidden />
+        <textarea id="input" rows="1" placeholder="输入消息，可上传图片、音频或视频..."></textarea>
+        <button class="send-btn" id="sendBtn" title="发送 (Enter)" disabled>
+          <svg id="sendIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12h14M13 6l6 6-6 6"/>
+          </svg>
+        </button>
+      </div>
+      <div class="composer-hint">
+        <span><kbd>Enter</kbd> 发送 · <kbd>Shift</kbd>+<kbd>Enter</kbd> 换行</span>
+        <span id="statusHint">就绪</span>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* =====================================================================
+ * AI Hub 前端
+ * 后端约定（Spring Boot）：
+ *   GET /ai/ds/generateStream?question=xxx&chatId=xxx   -> text/event-stream 流式对话
+ *   GET /ai/ds/chat/{chatId}                            -> 清除该会话记忆
+ *   GET /ai/his/getAllChatIdsByType?type=CHAT           -> 该类型下全部会话 ID
+ *   GET /ai/his/getChatHis?type=CHAT&chatId=xxx         -> 指定会话的历史消息
+ *
+ * 会话列表与历史消息全部以后端为准，前端不再本地存储会话数据；
+ * localStorage 仅保留主题偏好。
+ * ===================================================================*/
+(function () {
+  'use strict';
+
+  // 直接用 file:// 打开页面时，自动指向本地后端；由 Spring Boot 托管时使用同源相对路径
+  const API_BASE = location.protocol === 'file:' ? 'http://localhost:8080' : '';
+
+  /** 后端接口与业务常量 */
+  const API = {
+    stream:  '/ai/ds/generateStream',
+    clear:   '/ai/ds/chat/',
+    chatIds: '/ai/his/getAllChatIdsByType',
+    chatHis: '/ai/his/getChatHis',
+    type:    'CHAT'          // 与 DsChatController 中的会话类型保持一致
+  };
+
+  const K_THEME = 'aihub.theme.v1';   // 仅主题偏好落本地，会话数据不落本地
+
+  const el = {
+    chatList:     document.getElementById('chatList'),
+    messages:     document.getElementById('messages'),
+    input:        document.getElementById('input'),
+    sendBtn:      document.getElementById('sendBtn'),
+    sendIcon:     document.getElementById('sendIcon'),
+    newChatBtn:   document.getElementById('newChatBtn'),
+    chatTitle:    document.getElementById('chatTitle'),
+    idText:       document.getElementById('idText'),
+    idChip:       document.getElementById('idChip'),
+    statusHint:   document.getElementById('statusHint'),
+    attachBtn:    document.getElementById('attachBtn'),
+    fileInput:    document.getElementById('fileInput'),
+    attachPreview:document.getElementById('attachPreview'),
+    themeBtn:     document.getElementById('themeBtn'),
+    themeIcon:    document.getElementById('themeIcon'),
+    toast:        document.getElementById('toast')
+  };
+
+  /**
+   * 会话状态（内存副本，数据源为后端）
+   * sessions: [{ id, title, titleAuto, messages:[{role,content,time}], loaded, draft }]
+   *   loaded = false 表示尚未从 /ai/his/getChatHis 拉取历史
+   *   draft  = true  表示仅存在于内存、后端尚未登记的新会话
+   */
+  let sessions = [];
+  let activeId = null;
+  let streaming = false;
+  let abortCtl  = null;
+  let pendingFiles = [];      // 待发送的附件（本地预览用）
+  let serverReachable = false;
+
+  /* ------------------------------------------------------------------
+   * 1. 会话 ID：基于时间戳 + 随机数生成，随消息一起提交给后端
+   *    格式 chat_<毫秒时间戳的 36 进制>_<4 位随机>，因此可从 ID 反解创建时间
+   * ------------------------------------------------------------------ */
+  function generateChatId() {
+    const ts   = Date.now().toString(36);                          // 毫秒时间戳 -> 36 进制
+    const rand = Math.floor(Math.random() * 1679616).toString(36)  // 4 位 36 进制随机串
+                   .padStart(4, '0');
+    return 'chat_' + ts + '_' + rand;
+  }
+
+  /**
+   * 从 chatId 反解创建时间；非本前端生成的 ID 返回 null。
+   * 后端只保存 chatId 不保存标题，故列表展示的时间与默认名称都由此推导。
+   */
+  function decodeChatIdTime(id) {
+    const m = /^chat_([0-9a-z]+)_/.exec(String(id || ''));
+    if (!m) return null;
+    const ms = parseInt(m[1], 36);
+    if (!Number.isFinite(ms)) return null;
+    // 合理区间校验（2001-01-01 ~ 2100-01-01），避免误判
+    return (ms > 978307200000 && ms < 4102444800000) ? ms : null;
+  }
+
+  /** 时间标签：当天显示时分，同年显示月-日，跨年显示完整日期 */
+  function timeLabel(ts) {
+    if (!ts) return '';
+    const d = new Date(ts), now = new Date();
+    if (d.toDateString() === now.toDateString()) {
+      return pad(d.getHours()) + ':' + pad(d.getMinutes());
+    }
+    if (d.getFullYear() === now.getFullYear()) {
+      return (d.getMonth() + 1) + '-' + pad(d.getDate());
+    }
+    return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + pad(d.getDate());
+  }
+
+  /** 会话默认名称，形如 “对话 15:04” */
+  function autoTitle(id) {
+    const ts = decodeChatIdTime(id);
+    return ts ? '对话 ' + timeLabel(ts) : '对话 ' + String(id).slice(-6);
+  }
+
+  /** 新建一个仅存在于内存的会话（首条消息发出后后端才会登记该 chatId） */
+  function draftSession() {
+    const id = generateChatId();
+    return { id, title: autoTitle(id), titleAuto: true, messages: [], loaded: true, draft: true };
+  }
+
+  const getActive = () => sessions.find(s => s.id === activeId);
+
+  /* ------------------------------------------------------------------
+   * 2. 后端数据访问（会话列表 / 历史消息 / 删除）
+   * ------------------------------------------------------------------ */
+  async function apiGet(path, params) {
+    const qs = params ? '?' + new URLSearchParams(params).toString() : '';
+    const resp = await fetch(API_BASE + path + qs, { headers: { 'Accept': 'application/json' } });
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    return resp.json();
+  }
+
+  /**
+   * 拉取会话列表并与内存状态合并：
+   * 已存在的会话保留内存中已加载的消息，未知 ID 建为待加载项；
+   * 尚未发送过的草稿继续保留。后端不可用时保持现状，不清空界面。
+   */
+  async function loadSessionsFromServer() {
+    let ids;
+    try {
+      ids = await apiGet(API.chatIds, { type: API.type });
+      serverReachable = true;
+    } catch (e) {
+      serverReachable = false;
+      renderSidebar();
+      return false;
+    }
+    if (!Array.isArray(ids)) ids = [];
+
+    const known = new Map(sessions.map(s => [s.id, s]));
+    const merged = ids
+      .filter(id => typeof id === 'string' && id)
+      .map(id => known.get(id) || {
+        id, title: autoTitle(id), titleAuto: true, messages: [], loaded: false, draft: false
+      });
+    // 后端尚未登记的新会话置顶保留
+    sessions.filter(s => s.draft && !merged.some(m => m.id === s.id))
+            .forEach(s => merged.unshift(s));
+
+    sessions = merged;
+    if (!sessions.length) sessions.push(draftSession());
+    if (!sessions.some(s => s.id === activeId)) activeId = sessions[0].id;
+    renderSidebar();
+    renderHeader();
+    return true;
+  }
+
+  /** 加载指定会话的历史消息（仅首次切换时真正请求） */
+  async function loadHistory(session) {
+    if (!session || session.loaded) return;
+    if (!serverReachable) { session.loaded = true; return; }
+
+    el.messages.innerHTML = '<div class="sys-tip">正在加载历史消息…</div>';
+    try {
+      const list = await apiGet(API.chatHis, { type: API.type, chatId: session.id });
+      session.messages = (Array.isArray(list) ? list : []).map(m => ({
+        role: m.role === 'user' ? 'user' : 'assistant',
+        content: m.content || '',
+        time: ''                                  // 历史接口不返回时间，留空由界面隐藏
+      }));
+      // 用首条提问替换默认名称，列表更易辨认
+      const first = session.messages.find(m => m.role === 'user' && m.content);
+      if (first && session.titleAuto) {
+        const t = first.content.replace(/\s+/g, ' ').trim();
+        session.title = t.length > 14 ? t.slice(0, 14) + '…' : t;
+        session.titleAuto = false;
+      }
+      session.loadError = false;
+    } catch (e) {
+      session.messages = [];
+      session.loadError = true;
+    }
+    session.loaded = true;
+    renderSidebar();
+  }
+
+  /* ------------------------------------------------------------------
+   * 3. 工具函数
+   * ------------------------------------------------------------------ */
+  const pad = n => String(n).padStart(2, '0');
+  function fullTime(d)  { return pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()); }
+  function shortTime(ts) {
+    if (!ts) return '';
+    const diff = Date.now() - ts;
+    if (diff < 0) return timeLabel(ts);
+    if (diff < 60e3) return '刚刚';
+    if (diff < 3600e3) return Math.floor(diff / 60e3) + ' 分钟前';
+    const d = new Date(ts);
+    const today = new Date();
+    const sameDay = d.toDateString() === today.toDateString();
+    return sameDay ? pad(d.getHours()) + ':' + pad(d.getMinutes())
+                   : (d.getMonth() + 1) + '-' + pad(d.getDate());
+  }
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+  }
+  function toast(msg) {
+    el.toast.textContent = msg;
+    el.toast.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => el.toast.classList.remove('show'), 1600);
+  }
+  function copyText(text) {
+    const done = () => toast('已复制到剪贴板');
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+    } else { fallbackCopy(text, done); }
+  }
+  function fallbackCopy(text, done) {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); done(); } catch (e) { toast('复制失败'); }
+    document.body.removeChild(ta);
+  }
+
+  /** 轻量 Markdown 渲染（先转义再渲染，避免 XSS） */
+  function renderMarkdown(src) {
+    const blocks = [];
+    let text = String(src).replace(/```([\w+-]*)\r?\n?([\s\S]*?)```/g, (m, lang, code) => {
+      blocks.push({ lang: lang || 'code', code: code.replace(/\r?\n$/, '') });
+      return '\u0000B' + (blocks.length - 1) + '\u0000';
+    });
+
+    text = escapeHtml(text);
+    text = text.replace(/`([^`\n]+)`/g, '<code class="inline-code">$1</code>');
+    text = text.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+    text = text.replace(/(^|[\s（(])\*([^*\n]+)\*/g, '$1<em>$2</em>');
+
+    const lines = text.split('\n');
+    let html = '', para = [], list = null;   // list: 'ul' | 'ol' | null
+
+    const flushPara = () => {
+      if (para.length) { html += '<p>' + para.join('<br>') + '</p>'; para = []; }
+    };
+    const closeList = () => {
+      if (list) { html += '</' + list + '>'; list = null; }
+    };
+    const openList = type => {
+      if (list !== type) { closeList(); html += '<' + type + '>'; list = type; }
+    };
+
+    for (const line of lines) {
+      const onlyBlock = line.match(/^\s*\u0000B(\d+)\u0000\s*$/);
+      if (onlyBlock) {
+        flushPara(); closeList();
+        const b = blocks[+onlyBlock[1]];
+        html += '<pre><code data-lang="' + escapeHtml(b.lang) + '">' + escapeHtml(b.code) + '</code></pre>';
+        continue;
+      }
+      const h  = line.match(/^(#{1,6})\s+(.*)$/);
+      const ul = line.match(/^\s*[-*+]\s+(.*)$/);
+      const ol = line.match(/^\s*\d+[.)]\s+(.*)$/);
+
+      if (h) { flushPara(); closeList(); const lv = Math.min(h[1].length + 2, 6); html += '<h' + lv + '>' + h[2] + '</h' + lv + '>'; continue; }
+      if (ul) { flushPara(); openList('ul'); html += '<li>' + ul[1] + '</li>'; continue; }
+      if (ol) { flushPara(); openList('ol'); html += '<li>' + ol[1] + '</li>'; continue; }
+      if (line.trim() === '') { flushPara(); closeList(); continue; }
+      closeList(); para.push(line);
+    }
+    flushPara(); closeList();
+
+    // 兜底：极少数情况下代码块标记与文本同行
+    html = html.replace(/\u0000B(\d+)\u0000/g, (m, i) =>
+      '<pre><code>' + escapeHtml(blocks[+i].code) + '</code></pre>');
+    return html;
+  }
+
+  /* ------------------------------------------------------------------
+   * 4. 渲染
+   * ------------------------------------------------------------------ */
+  const ICON_CHAT  = '<svg class="ci-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9 9 0 0 1-3.4-.7L3 21l1.8-5.1A8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z"/></svg>';
+  const ICON_TRASH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>';
+  const ICON_USER  = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>';
+  const ICON_AI    = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="12.5" rx="2"/><path d="M8.5 20h7M12 16.5V20M6.5 8.5h11M6.5 11.5h7"/></svg>';
+
+  function renderSidebar() {
+    if (!sessions.length) {
+      el.chatList.innerHTML = '<div class="side-empty">暂无对话<br>点击「新对话」开始</div>';
+      return;
+    }
+    el.chatList.innerHTML = '';
+    // 按会话创建时间倒序（时间由 chatId 反解）；无法解析的排到末尾
+    const ordered = sessions.slice().sort((a, b) =>
+      (decodeChatIdTime(b.id) || 0) - (decodeChatIdTime(a.id) || 0));
+    ordered.forEach(s => {
+      const item = document.createElement('div');
+      item.className = 'chat-item' + (s.id === activeId ? ' active' : '');
+      item.title = s.id;
+
+      const body = document.createElement('div');
+      body.className = 'ci-body';
+      const t = document.createElement('div');
+      t.className = 'ci-title'; t.textContent = s.title;
+      const tm = document.createElement('div');
+      tm.className = 'ci-time';
+      const ts = decodeChatIdTime(s.id);
+      tm.textContent = s.draft ? '未发送' : (shortTime(ts) || String(s.id).slice(0, 12));
+      body.appendChild(t); body.appendChild(tm);
+
+      const del = document.createElement('button');
+      del.className = 'ci-del'; del.title = '删除该对话'; del.innerHTML = ICON_TRASH;
+      del.addEventListener('click', ev => { ev.stopPropagation(); deleteSession(s.id); });
+
+      item.insertAdjacentHTML('beforeend', ICON_CHAT);
+      item.appendChild(body);
+      item.appendChild(del);
+      item.addEventListener('click', () => { if (s.id !== activeId) switchSession(s.id); });
+      el.chatList.appendChild(item);
+    });
+  }
+
+  function renderHeader() {
+    const s = getActive();
+    if (!s) {
+      el.chatTitle.textContent = '新对话';
+      el.idText.textContent = '--';
+      return;
+    }
+    el.chatTitle.textContent = s.title;
+    el.idText.textContent = s.id;
+    el.idChip.title = '会话 ID（发送消息时传给后端）：' + s.id + '\n点击复制';
+  }
+
+  function emptyStateHtml() {
+    const s = getActive();
+    const hint = (s && s.draft)
+      ? '该会话尚未提交到后端：发送首条消息后，它才会出现在左侧「聊天记录」中。'
+      : '历史消息由后端 <code>' + API.chatHis + '</code> 提供。';
+    return '' +
+      '<div class="welcome">' +
+        '<div class="w-badge">' + ICON_AI + '</div>' +
+        '<h2>开始新的对话</h2>' +
+        '<p>当前会话 ID 为 <code>' + escapeHtml(s ? s.id : '') + '</code>，' +
+        '消息将携带该 ID 提交到 <code>' + API.stream + '</code>。<br>' + hint + '</p>' +
+      '</div>';
+  }
+
+  /** 消息区内的系统提示条 */
+  function tipEl(kind, text) {
+    const d = document.createElement('div');
+    d.className = 'sys-tip' + (kind ? ' ' + kind : '');
+    d.textContent = text;
+    return d;
+  }
+
+  function renderMessages() {
+    const s = getActive();
+    el.messages.innerHTML = '';
+    if (!s || !s.messages.length) {
+      el.messages.innerHTML = emptyStateHtml();
+      if (s && s.loadError) {
+        el.messages.appendChild(tipEl('err',
+          '历史消息加载失败，请确认后端已启动且接口 ' + API.chatHis + ' 可访问。'));
+      }
+      return;
+    }
+    s.messages.forEach(m => appendMessageEl(m.role, m.content, m.time, false));
+    scrollToBottom(true);
+  }
+
+  /**
+   * 追加一条消息 DOM，返回记录对象（流式时可复用 el 不断更新）
+   */
+  function appendMessageEl(role, content, time, animate) {
+    const row = document.createElement('div');
+    row.className = 'msg ' + (role === 'user' ? 'user' : 'ai');
+
+    const av = document.createElement('div');
+    av.className = 'avatar';
+    av.innerHTML = role === 'user' ? ICON_USER : ICON_AI;
+
+    const main = document.createElement('div');
+    main.className = 'msg-main';
+
+    const bubble = document.createElement('div');
+    bubble.className = 'bubble';
+    if (role === 'user') {
+      bubble.textContent = content;                   // 用户输入按纯文本展示
+    } else {
+      bubble.innerHTML = content ? renderMarkdown(content)
+                                 : '<span class="typing"><i></i><i></i><i></i></span>';
+    }
+
+    const meta = document.createElement('div');
+    meta.className = 'msg-meta';
+    const timeEl = document.createElement('span');
+    // 历史接口不返回时间，留空并隐藏，避免误显示为“当前时间”
+    timeEl.textContent = time || '';
+    if (!time) timeEl.style.display = 'none';
+    meta.appendChild(timeEl);
+
+    const copyBtn = document.createElement('button');
+    copyBtn.className = 'mini-act'; copyBtn.textContent = '复制';
+    copyBtn.addEventListener('click', () => copyText(bubble.innerText));
+    meta.appendChild(copyBtn);
+
+    main.appendChild(bubble);
+    main.appendChild(meta);
+    row.appendChild(av);
+    row.appendChild(main);
+    el.messages.appendChild(row);
+
+    if (animate && animate !== 'skip') scrollToBottom(true);
+    return { row, main, bubble, timeEl, content };
+  }
+
+  function scrollToBottom(force) {
+    const box = el.messages;
+    const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 130;
+    if (force || nearBottom) box.scrollTop = box.scrollHeight;
+  }
+  const isNearBottom = () => {
+    const box = el.messages;
+    return box.scrollHeight - box.scrollTop - box.clientHeight < 130;
+  };
+
+  /* ------------------------------------------------------------------
+   * 5. 会话操作
+   * ------------------------------------------------------------------ */
+  function newSessionAndOpen() {
+    // 当前已是「未发送的空会话」时直接复用，避免堆积无意义记录
+    const cur = getActive();
+    if (cur && cur.draft && cur.messages.length === 0) {
+      el.input.value = '';
+      el.input.focus();
+      renderHeader();
+      el.messages.innerHTML = emptyStateHtml();
+      toast('已在新对话中');
+      return;
+    }
+    const s = draftSession();
+    sessions.unshift(s);
+    activeId = s.id;
+    el.input.value = '';
+    renderSidebar(); renderHeader(); renderMessages();
+    el.input.focus();
+    toast('新对话已创建 · ' + s.id);
+  }
+
+  async function switchSession(id) {
+    if (streaming) { toast('请先等待当前回复结束'); return; }
+    activeId = id;
+    renderSidebar(); renderHeader();
+
+    const s = getActive();
+    if (s && !s.loaded) await loadHistory(s);    // 仅首次切换时请求后端历史
+    if (activeId !== id) return;                 // 加载期间用户又切走了
+    renderHeader();                              // 历史加载后标题可能已被替换
+    renderMessages();
+    el.input.focus();
+  }
+
+  async function deleteSession(id) {
+    if (streaming && id === activeId) { toast('请先停止当前回复'); return; }
+    const s = sessions.find(x => x.id === id);
+    if (!s) return;
+
+    const neverSent = s.draft && s.messages.length === 0;   // 后端尚未登记
+    if (!confirm('确定删除「' + s.title + '」？' +
+                 (neverSent ? '' : '\n该操作会同时清除后端的会话记忆。'))) return;
+
+    if (!neverSent) {
+      // 通知后端释放该会话记忆（失败不阻塞 UI）
+      try { await fetch(API_BASE + API.clear + encodeURIComponent(id), { method: 'GET' }); }
+      catch (e) { /* 后端未启动时忽略 */ }
+    }
+
+    sessions = sessions.filter(x => x.id !== id);
+    if (!sessions.length) sessions.push(draftSession());
+    if (!sessions.some(x => x.id === activeId)) activeId = sessions[0].id;
+    await loadSessionsFromServer();   // 以后端为准重建列表
+    renderMessages();
+    toast('会话已删除');
+  }
+
+  /* ------------------------------------------------------------------
+   * 6. 发送与流式接收
+   * ------------------------------------------------------------------ */
+  function setStreaming(on) {
+    streaming = on;
+    el.sendBtn.classList.toggle('stop', on);
+    el.sendBtn.classList.toggle('ready', !on ? !!el.input.value.trim() : false);
+    el.sendBtn.disabled = false;
+    el.sendBtn.title = on ? '停止生成' : '发送 (Enter)';
+    el.sendIcon.innerHTML = on
+      ? '<rect x="6.5" y="6.5" width="11" height="11" rx="1.8" fill="currentColor" stroke="none"/>'
+      : '<path d="M5 12h14M13 6l6 6-6 6"/>';
+    el.statusHint.textContent = on ? '生成中…' : '就绪';
+  }
+
+  function refreshSendBtn() {
+    if (streaming) return;
+    const ready = !!el.input.value.trim();
+    el.sendBtn.classList.toggle('ready', ready);
+    el.sendBtn.disabled = !ready;
+  }
+
+  async function sendMessage() {
+    if (streaming) { if (abortCtl) abortCtl.abort(); return; }
+
+    const text = el.input.value.trim();
+    const attachments = pendingFiles.slice();
+    if (!text && !attachments.length) return;
+    if (!text && attachments.length) { toast('暂不支持只发送附件，请补充文字'); return; }
+
+    const s = getActive();
+    if (!s) return;
+
+    // 用户消息
+    el.input.value = '';
+    autoGrow();
+    refreshSendBtn();
+    clearAttachments();
+    if (!s.messages.length) {
+      el.messages.innerHTML = '';
+      const t = text.replace(/\s+/g, ' ').trim();
+      s.title = t.length > 14 ? t.slice(0, 14) + '…' : t;   // 首条消息用作会话标题
+      s.titleAuto = false;
+    }
+    const um = { role: 'user', content: text, time: fullTime(new Date()) };
+    s.messages.push(um);
+    appendMessageEl('user', text, um.time, 'skip');
+    renderHeader(); renderSidebar();
+    scrollToBottom(true);
+
+    // AI 占位消息
+    const am = { role: 'assistant', content: '', time: fullTime(new Date()) };
+    s.messages.push(am);
+    const view = appendMessageEl('assistant', '', am.time, 'skip');
+    view.bubble.innerHTML = '<span class="typing"><i></i><i></i><i></i></span>';
+    scrollToBottom(true);
+
+    setStreaming(true);
+    abortCtl = new AbortController();
+    let acc = '';
+    let stuckAtTop = true;
+
+    const onChunk = piece => {
+      if (!piece) return;
+      acc += piece;
+      am.content = acc;
+      view.bubble.innerHTML = renderMarkdown(acc);
+      if (stuckAtTop) { scrollToBottom(true); stuckAtTop = isNearBottom(); }
+      else scrollToBottom(false);
+    };
+
+    const url = API_BASE + API.stream + '?question=' + encodeURIComponent(text) +
+                '&chatId=' + encodeURIComponent(s.id);
+
+    try {
+      const resp = await fetch(url, {
+        method: 'GET',
+        headers: { 'Accept': 'text/event-stream' },
+        signal: abortCtl.signal
+      });
+
+      if (resp.status === 404) throw new OfflineError('接口不存在 (404)');
+      if (!resp.ok) throw new Error('服务端响应异常：HTTP ' + resp.status);
+
+      const ct = (resp.headers.get('content-type') || '').toLowerCase();
+      // 静态预览服务器 / SPA 回落会返回页面本身，说明请求没有真正到达 Spring Boot 接口
+      if (ct.includes('text/html')) throw new OfflineError('返回的是页面而非接口响应');
+      if (ct.includes('text/event-stream')) {
+        await readSse(resp, onChunk);
+      } else if (resp.body) {
+        // 非 SSE：该接口在 Accept 非 event-stream 时按 text/plain 返回裸文本流
+        const reader = resp.body.getReader();
+        const dec = new TextDecoder('utf-8');
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          const piece = dec.decode(value, { stream: true });
+          if (piece) onChunk(piece);
+        }
+      } else {
+        onChunk(await resp.text());
+      }
+
+      if (!acc) throw new Error('未收到任何回复内容');
+      am.time = fullTime(new Date());
+      view.timeEl.textContent = am.time;
+      view.timeEl.style.display = '';
+      if (s.draft) {
+        // 首轮对话成功后后端已登记该 chatId，刷新侧栏以获取权威列表
+        s.draft = false;
+        loadSessionsFromServer();
+      } else {
+        renderSidebar();
+      }
+
+    } catch (err) {
+      if (err && err.name === 'AbortError') {
+        // 手动停止：保留已生成内容，不额外写入历史记录
+        am.content = acc || '（已停止生成）';
+        view.bubble.innerHTML = renderMarkdown(am.content);
+      } else if (err instanceof OfflineError || err instanceof TypeError) {
+        await offlineDemoReply(s, onChunk, acc);
+        am.content = acc;
+      } else {
+        const box = document.createElement('div');
+        box.className = 'sys-tip err';
+        box.textContent = '请求失败：' + (err && err.message ? err.message : err) +
+                          '。请确认 Spring Boot 已在 8080 端口启动。';
+        el.messages.appendChild(box);
+        if (!acc) {
+          am.content = '';
+          view.bubble.innerHTML = '<span style="color:var(--text-3)">（无回复）</span>';
+        }
+      }
+      renderSidebar();
+    } finally {
+      setStreaming(false);
+      abortCtl = null;
+      el.input.focus();
+    }
+  }
+
+  function OfflineError(msg) { this.name = 'OfflineError'; this.message = msg; }
+
+  /**
+   * SSE 解析：正确处理 data: 多行与跨 chunk 分片
+   */
+  async function readSse(resp, onChunk) {
+    const reader = resp.body.getReader();
+    const dec = new TextDecoder('utf-8');
+    let buf = '';
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      // 统一换行符，兼容 \r\n\r\n 分帧
+      buf += dec.decode(value, { stream: true }).replace(/\r\n/g, '\n');
+      let idx;
+      while ((idx = buf.indexOf('\n\n')) >= 0) {
+        const raw = buf.slice(0, idx);
+        buf = buf.slice(idx + 2);
+        const data = raw.split('\n')
+          .filter(l => l.startsWith('data:'))
+          .map(l => l.slice(5).replace(/^ /, ''))
+          .join('\n');
+        if (data) onChunk(data);
+      }
+    }
+    const rest = buf.trim();
+    if (rest.startsWith('data:')) onChunk(rest.slice(5).replace(/^ /, ''));
+  }
+
+  /** 后端未启动时的本地演示回复，便于离线预览界面效果 */
+  function offlineDemoReply(session, onChunk, already) {
+    return new Promise(resolve => {
+      if (already) { resolve(); return; }
+      const box = document.createElement('div');
+      box.className = 'sys-tip warn';
+      box.textContent = '未连接后端（' + API_BASE + '），以下为本地演示回复，仅用于预览界面效果。';
+      el.messages.insertBefore(box, el.messages.lastChild);
+      scrollToBottom(true);
+
+      const demo =
+        '**离线演示模式**：当前未检测到运行中的 Spring Boot 服务。\n\n' +
+        '启动后端后即可获得真实回答：\n\n' +
+        '```bash\n' +
+        'mvn spring-boot:run\n' +
+        '```\n\n' +
+        '页面会把本次请求发送到：\n\n' +
+        '`GET ' + API.stream + '?question=…&chatId=' + session.id + '`\n\n' +
+        '会话列表与历史消息分别来自 `' + API.chatIds + '` 与 `' + API.chatHis + '`。\n\n' +
+        '其中 `chatId` 由时间戳与随机数拼接生成，用于在后端标识并隔离每一段会话。';
+      const chars = Array.from(demo);
+      let i = 0;
+      const tick = () => {
+        if (i >= chars.length) { resolve(); return; }
+        onChunk(chars.slice(i, i + 3).join(''));
+        i += 3;
+        setTimeout(tick, 16);
+      };
+      tick();
+    });
+  }
+
+  /* ------------------------------------------------------------------
+   * 7. 输入框与附件
+   * ------------------------------------------------------------------ */
+  function autoGrow() {
+    el.input.style.height = 'auto';
+    el.input.style.height = Math.min(el.input.scrollHeight, 168) + 'px';
+  }
+
+  function clearAttachments() {
+    pendingFiles.forEach(f => f.preview && URL.revokeObjectURL(f.preview));
+    pendingFiles = [];
+    el.attachPreview.innerHTML = '';
+    el.attachPreview.classList.remove('show');
+  }
+
+  function renderAttachments() {
+    el.attachPreview.innerHTML = '';
+    el.attachPreview.classList.toggle('show', pendingFiles.length > 0);
+    pendingFiles.forEach((f, i) => {
+      const d = document.createElement('div');
+      d.className = 'thumb';
+      d.title = f.name;
+      if (f.preview) {
+        const img = document.createElement('img');
+        img.src = f.preview; img.alt = f.name;
+        d.appendChild(img);
+      } else {
+        d.textContent = f.name.slice(0, 10);
+        d.style.cssText += 'display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--text-2);text-align:center;padding:4px;';
+      }
+      const rm = document.createElement('button');
+      rm.textContent = '×';
+      rm.addEventListener('click', () => {
+        if (f.preview) URL.revokeObjectURL(f.preview);
+        pendingFiles.splice(i, 1);
+        renderAttachments();
+      });
+      d.appendChild(rm);
+      el.attachPreview.appendChild(d);
+    });
+  }
+
+  /* ------------------------------------------------------------------
+   * 8. 主题
+   * ------------------------------------------------------------------ */
+  const MOON = '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>';
+  const SUN  = '<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.2 4.2l1.6 1.6M18.2 18.2l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.2 19.8l1.6-1.6M18.2 5.8l1.6-1.6"/>';
+
+  function applyTheme(theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    el.themeIcon.innerHTML = theme === 'dark' ? SUN : MOON;
+    try { localStorage.setItem(K_THEME, theme); } catch (e) {}
+  }
+
+  /* ------------------------------------------------------------------
+   * 9. 事件绑定与启动
+   * ------------------------------------------------------------------ */
+  el.newChatBtn.addEventListener('click', newSessionAndOpen);
+  el.sendBtn.addEventListener('click', sendMessage);
+
+  el.input.addEventListener('input', () => { autoGrow(); refreshSendBtn(); });
+  el.input.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+      e.preventDefault();
+      sendMessage();
+    }
+  });
+
+  el.idChip.addEventListener('click', () => { const s = getActive(); if (s) copyText(s.id); });
+
+  el.attachBtn.addEventListener('click', () => el.fileInput.click());
+  el.fileInput.addEventListener('change', () => {
+    Array.from(el.fileInput.files || []).forEach(f => {
+      pendingFiles.push({
+        name: f.name,
+        type: f.type,
+        preview: f.type.startsWith('image/') ? URL.createObjectURL(f) : null
+      });
+    });
+    el.fileInput.value = '';
+    renderAttachments();
+    toast('已添加 ' + pendingFiles.length + ' 个附件（后端多模态接口待接入）');
+  });
+
+  el.themeBtn.addEventListener('click', () => {
+    const cur = document.documentElement.getAttribute('data-theme');
+    applyTheme(cur === 'dark' ? 'light' : 'dark');
+  });
+
+  /* ------------------------------------------------------------------
+   * 10. 启动
+   * ------------------------------------------------------------------ */
+  async function bootstrap() {
+    const ok = await loadSessionsFromServer();
+    // 后端不可用或无数据时，仍给出一个可输入的新会话
+    if (!sessions.length) {
+      const d = draftSession();
+      sessions.push(d);
+      activeId = d.id;
+      renderSidebar(); renderHeader();
+    }
+    if (ok) {
+      const s = getActive();
+      if (s && !s.loaded) await loadHistory(s);
+    }
+    renderHeader();
+    renderMessages();
+    el.statusHint.textContent = ok ? '已连接后端' : '未连接后端';
+    if (!ok) toast('未连接后端，历史会话不可用');
+  }
+
+  // 初始化：会话列表与历史消息均来自后端，本地不存会话数据
+  try { applyTheme(localStorage.getItem(K_THEME) || 'light'); } catch (e) { applyTheme('light'); }
+  refreshSendBtn();
+  autoGrow();
+  el.input.focus();
+  bootstrap();
+
+  // 定时刷新侧栏中的相对时间
+  setInterval(() => { if (!streaming) renderSidebar(); }, 60000);
+})();
+</script>
+</body>
+</html>
