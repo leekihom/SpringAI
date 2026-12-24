@@ -89,6 +89,39 @@
   html[data-theme="dark"] .icon-btn:hover { background: #232833; }
   .icon-btn svg { width: 18px; height: 18px; }
 
+  /* 顶栏右侧：模型切换 + 主题切换 */
+  .topbar-right { display: flex; align-items: center; gap: 10px; }
+  .model-switch {
+    display: inline-flex;
+    gap: 2px;
+    padding: 3px;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: var(--panel-soft);
+  }
+  html[data-theme="dark"] .model-switch { background: #1e222b; }
+  .ms-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-2);
+    font-family: inherit;
+    font-size: 12.5px;
+    line-height: 1;
+    padding: 6px 12px;
+    border-radius: 7px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background .16s ease, color .16s ease;
+  }
+  .ms-btn:hover { color: var(--text); }
+  .ms-btn.active {
+    background: var(--panel);
+    color: var(--primary);
+    font-weight: 600;
+    box-shadow: 0 1px 3px rgba(16,24,40,.10);
+  }
+  html[data-theme="dark"] .ms-btn.active { background: #2b313d; }
+
   /* ========== 主区域 ========== */
   .layout {
     flex: 1 1 auto;
@@ -291,6 +324,17 @@
   }
   .msg:hover .msg-meta .mini-act { display: inline-block; }
   .msg-meta .mini-act:hover { color: var(--primary); background: var(--panel-soft); }
+  /* 模型来源标签：会话中可切换模型，标注每条回复由哪个模型生成 */
+  .msg-meta .meta-model {
+    font-size: 11px;
+    line-height: 1;
+    padding: 3px 7px;
+    border-radius: 5px;
+    background: var(--panel-soft);
+    border: 1px solid var(--border);
+    color: var(--text-2);
+  }
+  html[data-theme="dark"] .msg-meta .meta-model { background: #1e222b; }
 
   /* Markdown-lite 排版 */
   .bubble p { margin: 0 0 8px; }
@@ -360,22 +404,51 @@
     margin-bottom: 8px;
   }
   .attach-preview.show { display: flex; }
-  .thumb {
+  /* 已选附件：PDF / TXT 文件标签 */
+  .file-chip {
     position: relative;
-    width: 62px; height: 62px;
-    border-radius: 9px; overflow: hidden;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    max-width: 240px;
+    height: 40px;
+    padding: 0 30px 0 8px;
     border: 1px solid var(--border-strong);
+    border-radius: 9px;
     background: var(--panel-soft);
   }
-  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .thumb button {
-    position: absolute; top: 2px; right: 2px;
-    width: 17px; height: 17px; border-radius: 50%;
-    border: none; cursor: pointer;
-    background: rgba(0,0,0,.6); color: #fff;
-    font-size: 11px; line-height: 1; padding: 0;
+  .file-chip .fc-badge {
+    flex: 0 0 auto;
+    width: 32px; height: 22px;
     display: flex; align-items: center; justify-content: center;
+    border-radius: 5px;
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: .3px;
+    color: #fff;
+    background: var(--text-3);
   }
+  .file-chip .fc-badge.pdf { background: #e5453a; }
+  .file-chip .fc-badge.txt { background: #2563eb; }
+  .file-chip .fc-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 12.5px;
+    color: var(--text-2);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .file-chip .fc-size { flex: 0 0 auto; font-size: 11px; color: var(--text-3); }
+  .file-chip .fc-del {
+    position: absolute; top: 50%; right: 6px;
+    transform: translateY(-50%);
+    width: 17px; height: 17px;
+    padding: 0; border: none; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    background: transparent; color: var(--text-3);
+    font-size: 14px; line-height: 1;
+    cursor: pointer;
+  }
+  .file-chip .fc-del:hover { background: rgba(229,69,58,.12); color: var(--danger); }
 
   .input-wrap {
     display: flex; align-items: flex-end; gap: 10px;
@@ -400,6 +473,8 @@
     transition: background .15s ease, color .15s ease;
   }
   .attach-btn:hover { background: var(--panel-soft); color: var(--primary); }
+  .attach-btn:disabled { opacity: .38; cursor: not-allowed; }
+  .attach-btn:disabled:hover { background: transparent; color: var(--text-3); }
   .attach-btn svg { width: 17px; height: 17px; }
 
   #input {
@@ -474,11 +549,18 @@
 <!-- ============ 顶栏 ============ -->
 <header class="topbar">
   <div class="brand">AI对话</div>
-  <button class="icon-btn" id="themeBtn" title="切换深色 / 浅色模式" aria-label="切换主题">
-    <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>
-    </svg>
-  </button>
+  <div class="topbar-right">
+    <!-- 模型切换：ds -> /ai/ds/**，qw -> /ai/qw/** -->
+    <div class="model-switch" id="modelSwitch" role="group" aria-label="切换模型">
+      <button type="button" class="ms-btn active" data-model="ds" title="使用 DeepSeek 模型（/ai/ds）">DeepSeek</button>
+      <button type="button" class="ms-btn" data-model="qw" title="使用千问模型（/ai/qw）">千问</button>
+    </div>
+    <button class="icon-btn" id="themeBtn" title="切换深色 / 浅色模式" aria-label="切换主题">
+      <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>
+      </svg>
+    </button>
+  </div>
 </header>
 
 <!-- ============ 主区域 ============ -->
@@ -513,13 +595,13 @@
     <div class="composer">
       <div class="attach-preview" id="attachPreview"></div>
       <div class="input-wrap">
-        <button class="attach-btn" id="attachBtn" title="上传图片 / 音频 / 视频">
+        <button class="attach-btn" id="attachBtn" title="上传 PDF / TXT 文件">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21.4 11.05 12.3 20.2a5.5 5.5 0 1 1-7.8-7.8l9.2-9.2a3.7 3.7 0 0 1 5.2 5.2l-9.1 9.2a1.85 1.85 0 0 1-2.6-2.6l8.5-8.5"/>
           </svg>
         </button>
-        <input type="file" id="fileInput" accept="image/*,audio/*,video/*" multiple hidden />
-        <textarea id="input" rows="1" placeholder="输入消息，可上传图片、音频或视频..."></textarea>
+        <input type="file" id="fileInput" accept=".pdf,.txt,application/pdf,text/plain" multiple hidden />
+        <textarea id="input" rows="1" placeholder="输入消息，可上传 PDF 或 TXT 文件..."></textarea>
         <button class="send-btn" id="sendBtn" title="发送 (Enter)" disabled>
           <svg id="sendIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M5 12h14M13 6l6 6-6 6"/>
@@ -540,13 +622,16 @@
 /* =====================================================================
  * AI Hub 前端
  * 后端约定（Spring Boot）：
- *   GET /ai/ds/generateStream?question=xxx&chatId=xxx   -> text/event-stream 流式对话
- *   GET /ai/ds/chat/{chatId}                            -> 清除该会话记忆
- *   GET /ai/his/getAllChatIdsByType?type=CHAT           -> 该类型下全部会话 ID
- *   GET /ai/his/getChatHis?type=CHAT&chatId=xxx         -> 指定会话的历史消息
+ *   对话（随模型切换 ds / qw）：
+ *     GET /ai/{model}/generateStream?question=xxx&chatId=xxx  -> text/event-stream 流式对话
+ *     GET /ai/{model}/chat/{chatId}                           -> 清除该会话记忆
+ *   会话历史（与模型无关，两个控制器共用 type=CHAT）：
+ *     GET /ai/his/getAllChatIdsByType?type=CHAT               -> 该类型下全部会话 ID
+ *     GET /ai/his/getChatHis?type=CHAT&chatId=xxx             -> 指定会话的历史消息
  *
+ * 模型切换：DeepSeek -> ds，千问 -> qw，仅替换路径中的模块名。
  * 会话列表与历史消息全部以后端为准，前端不再本地存储会话数据；
- * localStorage 仅保留主题偏好。
+ * localStorage 仅保留主题与模型选择两项偏好。
  * ===================================================================*/
 (function () {
   'use strict';
@@ -554,16 +639,25 @@
   // 直接用 file:// 打开页面时，自动指向本地后端；由 Spring Boot 托管时使用同源相对路径
   const API_BASE = location.protocol === 'file:' ? 'http://localhost:8080' : '';
 
-  /** 后端接口与业务常量 */
+  /** 可选模型：key 即后端路径中的模块名，ds -> /ai/ds/**，qw -> /ai/qw/** */
+  const MODELS = {
+    ds: { key: 'ds', label: 'DeepSeek' },
+    qw: { key: 'qw', label: '千问' }
+  };
+  let currentModel = 'ds';                             // 默认 DeepSeek
+
+  const modelOf  = () => MODELS[currentModel] || MODELS.ds;
+  const modelApi = () => '/ai/' + modelOf().key;       // 随模型切换 /ai/ds 或 /ai/qw
+
+  /** 与模型无关的接口：两个控制器共用 type=CHAT，故会话列表与历史不分模型 */
   const API = {
-    stream:  '/ai/ds/generateStream',
-    clear:   '/ai/ds/chat/',
     chatIds: '/ai/his/getAllChatIdsByType',
     chatHis: '/ai/his/getChatHis',
-    type:    'CHAT'          // 与 DsChatController 中的会话类型保持一致
+    type:    'CHAT'          // 与 DsChatController / QwChatController 中的 type 保持一致
   };
 
   const K_THEME = 'aihub.theme.v1';   // 仅主题偏好落本地，会话数据不落本地
+  const K_MODEL = 'aihub.model.v1';   // 模型选择属设置项，非会话数据
 
   const el = {
     chatList:     document.getElementById('chatList'),
@@ -579,6 +673,7 @@
     attachBtn:    document.getElementById('attachBtn'),
     fileInput:    document.getElementById('fileInput'),
     attachPreview:document.getElementById('attachPreview'),
+    modelSwitch:  document.getElementById('modelSwitch'),
     themeBtn:     document.getElementById('themeBtn'),
     themeIcon:    document.getElementById('themeIcon'),
     toast:        document.getElementById('toast')
@@ -594,7 +689,7 @@
   let activeId = null;
   let streaming = false;
   let abortCtl  = null;
-  let pendingFiles = [];      // 待发送的附件（本地预览用）
+  let pendingFiles = [];      // 待发送附件 [{ name, size, ext }]，仅允许 PDF / TXT
   let serverReachable = false;
 
   /* ------------------------------------------------------------------
@@ -675,12 +770,13 @@
     }
     if (!Array.isArray(ids)) ids = [];
 
+    // 去重兜底：后端按 (TYPE, CHAT_ID) 唯一，这里再防一层，避免侧栏出现重复项
+    const uniqueIds = Array.from(new Set(ids.filter(id => typeof id === 'string' && id)));
+
     const known = new Map(sessions.map(s => [s.id, s]));
-    const merged = ids
-      .filter(id => typeof id === 'string' && id)
-      .map(id => known.get(id) || {
-        id, title: autoTitle(id), titleAuto: true, messages: [], loaded: false, draft: false
-      });
+    const merged = uniqueIds.map(id => known.get(id) || {
+      id, title: autoTitle(id), titleAuto: true, messages: [], loaded: false, draft: false
+    });
     // 后端尚未登记的新会话置顶保留
     sessions.filter(s => s.draft && !merged.some(m => m.id === s.id))
             .forEach(s => merged.unshift(s));
@@ -880,7 +976,8 @@
         '<div class="w-badge">' + ICON_AI + '</div>' +
         '<h2>开始新的对话</h2>' +
         '<p>当前会话 ID 为 <code>' + escapeHtml(s ? s.id : '') + '</code>，' +
-        '消息将携带该 ID 提交到 <code>' + API.stream + '</code>。<br>' + hint + '</p>' +
+        '当前模型为 <code>' + escapeHtml(modelOf().label) + '</code>，' +
+        '消息将携带该 ID 提交到 <code>' + modelApi() + '/generateStream</code>。<br>' + hint + '</p>' +
       '</div>';
   }
 
@@ -903,14 +1000,17 @@
       }
       return;
     }
-    s.messages.forEach(m => appendMessageEl(m.role, m.content, m.time, false));
+    s.messages.forEach(m =>
+      appendMessageEl(m.role, m.content, m.time, false,
+                      m.role === 'user' ? '' : (m.model || '')));
     scrollToBottom(true);
   }
 
   /**
    * 追加一条消息 DOM，返回记录对象（流式时可复用 el 不断更新）
+   * @param modelLabel 助手消息的模型来源标识（历史消息未知时传空）
    */
-  function appendMessageEl(role, content, time, animate) {
+  function appendMessageEl(role, content, time, animate, modelLabel) {
     const row = document.createElement('div');
     row.className = 'msg ' + (role === 'user' ? 'user' : 'ai');
 
@@ -932,6 +1032,15 @@
 
     const meta = document.createElement('div');
     meta.className = 'msg-meta';
+
+    // 模型来源标签（仅助手消息）
+    if (role !== 'user' && modelLabel) {
+      const modelEl = document.createElement('span');
+      modelEl.className = 'meta-model';
+      modelEl.textContent = modelLabel;
+      meta.appendChild(modelEl);
+    }
+
     const timeEl = document.createElement('span');
     // 历史接口不返回时间，留空并隐藏，避免误显示为“当前时间”
     timeEl.textContent = time || '';
@@ -1010,7 +1119,7 @@
 
     if (!neverSent) {
       // 通知后端释放该会话记忆（失败不阻塞 UI）
-      try { await fetch(API_BASE + API.clear + encodeURIComponent(id), { method: 'GET' }); }
+      try { await fetch(API_BASE + modelApi() + '/chat/' + encodeURIComponent(id), { method: 'GET' }); }
       catch (e) { /* 后端未启动时忽略 */ }
     }
 
@@ -1050,7 +1159,16 @@
     const text = el.input.value.trim();
     const attachments = pendingFiles.slice();
     if (!text && !attachments.length) return;
-    if (!text && attachments.length) { toast('暂不支持只发送附件，请补充文字'); return; }
+    if (!text && attachments.length) { toast('请补充文字，附件需要配合问题一起发送'); return; }
+
+    // 发送瞬间锁定模型：流式过程中切换模型不影响本次请求及其来源标注
+    const model = modelOf();
+    const attachment = attachments[0] || null;
+    // 目前仅千问接口支持附件
+    if (attachment && model.key !== 'qw') {
+      toast('当前模型不支持附件，请切换到千问');
+      return;
+    }
 
     const s = getActive();
     if (!s) return;
@@ -1072,10 +1190,10 @@
     renderHeader(); renderSidebar();
     scrollToBottom(true);
 
-    // AI 占位消息
-    const am = { role: 'assistant', content: '', time: fullTime(new Date()) };
+    // AI 占位消息（记录生成它的模型，便于与历史消息区分）
+    const am = { role: 'assistant', content: '', time: fullTime(new Date()), model: model.label };
     s.messages.push(am);
-    const view = appendMessageEl('assistant', '', am.time, 'skip');
+    const view = appendMessageEl('assistant', '', am.time, 'skip', model.label);
     view.bubble.innerHTML = '<span class="typing"><i></i><i></i><i></i></span>';
     scrollToBottom(true);
 
@@ -1093,17 +1211,34 @@
       else scrollToBottom(false);
     };
 
-    const url = API_BASE + API.stream + '?question=' + encodeURIComponent(text) +
-                '&chatId=' + encodeURIComponent(s.id);
+    // 千问接口既能收文本也能收附件，统一走 POST + multipart/form-data
+    //（@RequestPart 依赖请求体，GET 无法携带文件）；
+    // DeepSeek 接口仍是 GET + 查询参数。
+    const useForm = model.key === 'qw';
+    const url = useForm
+      ? API_BASE + modelApi() + '/generateStream'
+      : API_BASE + modelApi() + '/generateStream?question=' + encodeURIComponent(text) +
+        '&chatId=' + encodeURIComponent(s.id);
+
+    const init = {
+      method: useForm ? 'POST' : 'GET',
+      headers: { 'Accept': 'text/event-stream' },
+      signal: abortCtl.signal
+    };
+    if (useForm) {
+      const fd = new FormData();
+      fd.append('question', text);
+      fd.append('chatId', s.id);
+      if (attachment && attachment.file) fd.append('file', attachment.file, attachment.name);
+      init.body = fd;      // 不要手动设置 Content-Type，交给浏览器带 boundary
+    }
 
     try {
-      const resp = await fetch(url, {
-        method: 'GET',
-        headers: { 'Accept': 'text/event-stream' },
-        signal: abortCtl.signal
-      });
+      const resp = await fetch(url, init);
 
       if (resp.status === 404) throw new OfflineError('接口不存在 (404)');
+      if (resp.status === 400) throw new Error('请求被拒绝（400），可能是附件类型不受后端支持');
+      if (resp.status === 413) throw new Error('文件超过上限（413），请调大 spring.servlet.multipart.max-file-size');
       if (!resp.ok) throw new Error('服务端响应异常：HTTP ' + resp.status);
 
       const ct = (resp.headers.get('content-type') || '').toLowerCase();
@@ -1143,7 +1278,7 @@
         am.content = acc || '（已停止生成）';
         view.bubble.innerHTML = renderMarkdown(am.content);
       } else if (err instanceof OfflineError || err instanceof TypeError) {
-        await offlineDemoReply(s, onChunk, acc);
+        await offlineDemoReply(s, model, onChunk, acc);
         am.content = acc;
       } else {
         const box = document.createElement('div');
@@ -1194,7 +1329,7 @@
   }
 
   /** 后端未启动时的本地演示回复，便于离线预览界面效果 */
-  function offlineDemoReply(session, onChunk, already) {
+  function offlineDemoReply(session, model, onChunk, already) {
     return new Promise(resolve => {
       if (already) { resolve(); return; }
       const box = document.createElement('div');
@@ -1210,7 +1345,7 @@
         'mvn spring-boot:run\n' +
         '```\n\n' +
         '页面会把本次请求发送到：\n\n' +
-        '`GET ' + API.stream + '?question=…&chatId=' + session.id + '`\n\n' +
+        '`GET /ai/' + model.key + '/generateStream?question=…&chatId=' + session.id + '`\n\n' +
         '会话列表与历史消息分别来自 `' + API.chatIds + '` 与 `' + API.chatHis + '`。\n\n' +
         '其中 `chatId` 由时间戳与随机数拼接生成，用于在后端标识并隔离每一段会话。';
       const chars = Array.from(demo);
@@ -1226,15 +1361,32 @@
   }
 
   /* ------------------------------------------------------------------
-   * 7. 输入框与附件
+   * 7. 输入框与附件（仅支持 PDF / TXT）
    * ------------------------------------------------------------------ */
+  const ACCEPT_EXT = ['pdf', 'txt'];   // 白名单：扩展名是唯一判定依据
+
+  /** 取扩展名（小写，不含点）；无扩展名返回空串 */
+  function fileExt(name) {
+    const m = /\.([^.]+)$/.exec(String(name || ''));
+    return m ? m[1].toLowerCase() : '';
+  }
+
+  const isAllowedFile = f => ACCEPT_EXT.includes(fileExt(f.name));
+
+  /** 文件大小展示 */
+  function formatSize(bytes) {
+    if (typeof bytes !== 'number' || !isFinite(bytes)) return '';
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / 1024 / 1024).toFixed(1) + ' MB';
+  }
+
   function autoGrow() {
     el.input.style.height = 'auto';
     el.input.style.height = Math.min(el.input.scrollHeight, 168) + 'px';
   }
 
   function clearAttachments() {
-    pendingFiles.forEach(f => f.preview && URL.revokeObjectURL(f.preview));
     pendingFiles = [];
     el.attachPreview.innerHTML = '';
     el.attachPreview.classList.remove('show');
@@ -1243,27 +1395,39 @@
   function renderAttachments() {
     el.attachPreview.innerHTML = '';
     el.attachPreview.classList.toggle('show', pendingFiles.length > 0);
+
     pendingFiles.forEach((f, i) => {
-      const d = document.createElement('div');
-      d.className = 'thumb';
-      d.title = f.name;
-      if (f.preview) {
-        const img = document.createElement('img');
-        img.src = f.preview; img.alt = f.name;
-        d.appendChild(img);
-      } else {
-        d.textContent = f.name.slice(0, 10);
-        d.style.cssText += 'display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--text-2);text-align:center;padding:4px;';
-      }
-      const rm = document.createElement('button');
-      rm.textContent = '×';
-      rm.addEventListener('click', () => {
-        if (f.preview) URL.revokeObjectURL(f.preview);
+      const chip = document.createElement('div');
+      chip.className = 'file-chip';
+      chip.title = f.name;
+
+      const badge = document.createElement('span');
+      badge.className = 'fc-badge ' + f.ext;
+      badge.textContent = f.ext.toUpperCase();
+
+      const name = document.createElement('span');
+      name.className = 'fc-name';
+      name.textContent = f.name;
+
+      const size = document.createElement('span');
+      size.className = 'fc-size';
+      size.textContent = formatSize(f.size);
+
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'fc-del';
+      del.title = '移除';
+      del.textContent = '×';
+      del.addEventListener('click', () => {
         pendingFiles.splice(i, 1);
         renderAttachments();
       });
-      d.appendChild(rm);
-      el.attachPreview.appendChild(d);
+
+      chip.appendChild(badge);
+      chip.appendChild(name);
+      chip.appendChild(size);
+      chip.appendChild(del);
+      el.attachPreview.appendChild(chip);
     });
   }
 
@@ -1277,6 +1441,28 @@
     document.documentElement.setAttribute('data-theme', theme);
     el.themeIcon.innerHTML = theme === 'dark' ? SUN : MOON;
     try { localStorage.setItem(K_THEME, theme); } catch (e) {}
+  }
+
+  /* ------------------------------------------------------------------
+   * 8.1 模型切换：ds -> /ai/ds/**，qw -> /ai/qw/**
+   * ------------------------------------------------------------------ */
+  function applyModel(key, persist) {
+    currentModel = MODELS[key] ? key : 'ds';
+    Array.from(el.modelSwitch.querySelectorAll('.ms-btn')).forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.model === currentModel);
+    });
+    if (persist) { try { localStorage.setItem(K_MODEL, currentModel); } catch (e) {} }
+    // 目前只有千问接口接收附件：切到其它模型时禁用入口并清理已选文件
+    const allowFile = currentModel === 'qw';
+    el.attachBtn.disabled = !allowFile;
+    el.attachBtn.title = allowFile ? '上传 PDF / TXT 文件' : '仅千问（qw）支持上传文件';
+    if (!allowFile && pendingFiles.length) {
+      clearAttachments();
+      toast('DeepSeek 不支持附件，已移除已选文件');
+    }
+    // 空会话的欢迎区会展示当前模型与请求地址，切换后即时刷新
+    const s = getActive();
+    if (s && !s.messages.length) el.messages.innerHTML = emptyStateHtml();
   }
 
   /* ------------------------------------------------------------------
@@ -1297,21 +1483,43 @@
 
   el.attachBtn.addEventListener('click', () => el.fileInput.click());
   el.fileInput.addEventListener('change', () => {
-    Array.from(el.fileInput.files || []).forEach(f => {
-      pendingFiles.push({
-        name: f.name,
-        type: f.type,
-        preview: f.type.startsWith('image/') ? URL.createObjectURL(f) : null
-      });
-    });
-    el.fileInput.value = '';
+    const picked = Array.from(el.fileInput.files || []);
+    el.fileInput.value = '';               // 先清空，便于重复选择同一文件
+    if (!picked.length) return;
+
+    // 只允许一个文件：取第一个合法文件，其余一律丢弃
+    const valid = picked.filter(isAllowedFile);
+    const rejected = picked.filter(f => !isAllowedFile(f));
+
+    if (!valid.length) {
+      toast('仅支持 PDF / TXT，已忽略：' +
+            rejected.slice(0, 3).map(f => f.name).join('、'));
+      return;
+    }
+
+    const f = valid[0];
+    clearAttachments();                    // 新选择直接替换旧附件
+    pendingFiles.push({ name: f.name, size: f.size, ext: fileExt(f.name), file: f });
     renderAttachments();
-    toast('已添加 ' + pendingFiles.length + ' 个附件（后端多模态接口待接入）');
+
+    if (rejected.length || valid.length > 1) {
+      toast('只允许上传一个文件，已保留 ' + f.name);
+    } else {
+      toast('已选择 ' + f.name);
+    }
   });
 
   el.themeBtn.addEventListener('click', () => {
     const cur = document.documentElement.getAttribute('data-theme');
     applyTheme(cur === 'dark' ? 'light' : 'dark');
+  });
+
+  // 模型切换：deepseek 走 /ai/ds，千问走 /ai/qw
+  el.modelSwitch.addEventListener('click', e => {
+    const btn = e.target.closest('.ms-btn');
+    if (!btn || !btn.dataset.model || btn.dataset.model === currentModel) return;
+    applyModel(btn.dataset.model, true);
+    toast('已切换为 ' + modelOf().label + '（' + modelApi() + '/**）');
   });
 
   /* ------------------------------------------------------------------
@@ -1338,6 +1546,7 @@
 
   // 初始化：会话列表与历史消息均来自后端，本地不存会话数据
   try { applyTheme(localStorage.getItem(K_THEME) || 'light'); } catch (e) { applyTheme('light'); }
+  try { applyModel(localStorage.getItem(K_MODEL) || 'ds', false); } catch (e) { applyModel('ds', false); }
   refreshSendBtn();
   autoGrow();
   el.input.focus();

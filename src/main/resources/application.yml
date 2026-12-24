@@ -1,7 +1,30 @@
 spring:
   application:
       name: SpringAI
+  security:
+    oauth2:
+      client:
+        registration:
+          authserver:
+            client-id: "leezihongClient"
+            client-secret: "leezihong-secret"
+            authorization-grant-type: client_credentials
+            provider: authserver
+        provider:
+          authserver:
+#            issuer-uri: http://localhost:8090
+            token-uri: http://localhost:8090/oauth2/token
   ai:
+    openai: # 使用OpenAI来接入阿里云百练
+      base-url: https://ws-bbie2bw6r5hyen6h.cn-beijing.maas.aliyuncs.com/compatible-mode/v1
+      api-key: sk-ws-H.PRIXELI.ybF4.MEUCIQD_XTbbU30mjxyG4KmTjgnCU_E_UcU_nlsIcoE6YAfquQIgS3G7FM5UvEDWM4BGj-AF7zWKh54rz4hYjJRVbhJ5t3I
+      embedding:
+        model: qwen3.7-text-embedding-flash
+        dimensions: 1024 #默认  更高的维度能保留更丰富的语义信息，但也会增加存储和计算成本；较低的维度则节省资源，但会损失部分语义信息。
+      chat:
+        model: qwen3.8-flash
+
+
     deepseek:
       api-key: sk-9884813b65fd47838eab6644e4f26a4a
       base-url: https://api.deepseek.com
@@ -14,12 +37,61 @@ spring:
           jdbc:
             # 让 Spring AI 自动创建 SPRING_AI_CHAT_MEMORY 表
             initialize-schema: always
+    mcp:
+      client:
+#        sse:
+#          connections:
+#            baidu-mcp:
+#              url: http://mcp-playground.baidu.com
+#              sse-endpoint: /new/B8ABH4nYebEedjdX8RPYRxfzmIobrP7nUZoMvTMj-VU68wcTH6WC6DEpEMcpYqiYiH5XBEPiC1hcHedxa6wCdRyzA6-co16rmcM7eQNz5HyBR1i_nX2bOzlMt0-WykK8Hi_IKA/sse
+        toolcallback:
+          enabled: true
+        streamable-http:
+          connections:
+            localMcpServer:
+              url: http://localhost:8089
+              endpoint: /mcp
+        type: sync # sync | async
+        initialized: false
+  #        stdio:
+#          root-change-notification: false
+#          connections:
+#            localMcpServer:
+#              command: java
+#              args:
+#                - "-jar"
+#                - "D:\\IdeaWorkSpace\\SpringAiMcpServer\\target\\SpringAiMcpServer-0.0.1-SNAPSHOT.jar"
+#    vectorstore:
+#      redis:
+#        index-name: spring_ai_redis_index  # 索引名称
+#        initialize-schema: true  # 自动初始化向量索引结构
+#        prefix: "doc:"  # 向量索引的键的前缀
+
+
+  data:
+    redis:
+#      url: redis://47.93.143.138:6379
+      host: 47.93.143.138
+      port: 6379
+      password: redis_iFweCS
+
+
+
+  #  datasource:
+#    driver-class-name: org.hsqldb.jdbc.JDBCDriver
+#    # 文件模式，数据持久化到本地文件
+#    url: jdbc:hsqldb:file:./data/chat_memory;DB_CLOSE_DELAY=-1
+#    username: sa
+#    password: Ab#123
   datasource:
-    driver-class-name: org.hsqldb.jdbc.JDBCDriver
-    # 文件模式，数据持久化到本地文件
-    url: jdbc:hsqldb:file:./data/chat_memory;DB_CLOSE_DELAY=-1
-    username: sa
-    password: Ab#123
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://47.93.143.138:3306/spring_ai?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+    username: root
+    password: mysql_EnTJxa
+
+
+
+
 
 mybatis-plus:
   mapper-locations: classpath*:mapper/*.xml
@@ -28,7 +100,9 @@ mybatis-plus:
 logging:
   level:
     org.springframework.ai.chat.client.advisor: DEBUG
-    com.ai.springai: debug
+    com.ai.springai: DEBUG
+    org.springframework.ai.mcp: DEBUG
+    io.modelcontextprotocol: DEBUG
 
 server:
   port: 8080

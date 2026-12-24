@@ -8,14 +8,20 @@
     </resultMap>
 
     <!--新增所有列-->
+<!--    <insert id="save" keyProperty="" useGeneratedKeys="true">-->
+<!--        MERGE INTO USER_CHAT_ID t-->
+<!--            USING (VALUES (#{type}, #{chatId})) AS s(TYPE, CHAT_ID)-->
+<!--            ON t.TYPE = s.TYPE-->
+<!--            WHEN MATCHED THEN-->
+<!--                UPDATE SET t.CHAT_ID = s.CHAT_ID-->
+<!--            WHEN NOT MATCHED THEN-->
+<!--                INSERT (TYPE, CHAT_ID) VALUES (s.TYPE, s.CHAT_ID)-->
+<!--    </insert>-->
     <insert id="save" keyProperty="" useGeneratedKeys="true">
-        MERGE INTO USER_CHAT_ID t
-            USING (VALUES (#{type}, #{chatId})) AS s(TYPE, CHAT_ID)
-            ON t.TYPE = s.TYPE
-            WHEN MATCHED THEN
-                UPDATE SET t.CHAT_ID = s.CHAT_ID
-            WHEN NOT MATCHED THEN
-                INSERT (TYPE, CHAT_ID) VALUES (s.TYPE, s.CHAT_ID)
+        INSERT INTO USER_CHAT_ID (TYPE, CHAT_ID)
+        VALUES (#{type}, #{chatId})
+            ON DUPLICATE KEY UPDATE
+                                 CHAT_ID = VALUES(CHAT_ID)
     </insert>
 
 
